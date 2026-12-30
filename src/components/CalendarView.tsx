@@ -285,11 +285,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 if (pt) {
                   if (displayMode === 'BTC_TRADES') {
                     value = pt.tradesRealizedBtc;
-                    const isSats = Math.abs(value) > 0 && Math.abs(value) < 0.001;
                     formattedVal = hasTrades
-                      ? formatBtc(value, { signed: true, decimals: 4, showUnit: false, compactSats: true })
+                      ? formatBtc(value, { signed: true, decimals: 8, showUnit: false })
                       : '';
-                    unitHint = hasTrades ? (isSats ? 'sats' : 'BTC') : '';
+                    unitHint = hasTrades ? 'BTC' : '';
                     subLabel = hasTrades ? `${pt.tradeCount} ${pt.tradeCount === 1 ? 'trade' : 'trades'}` : '';
                   } else if (displayMode === 'USD_TRADES') {
                     value = pt.tradesRealizedUsd;
@@ -348,9 +347,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </div>
 
                     {formattedVal ? (
-                      <div className="my-auto pt-1">
+                      <div className="my-auto pt-1 w-full">
                         <div
-                          className={`num text-xs sm:text-[13px] font-semibold leading-tight truncate ${
+                          className={`num font-semibold leading-tight ${
+                            displayMode === 'BTC_TRADES'
+                              ? 'text-[10.5px] sm:text-[11px] tracking-[-0.04em]'
+                              : 'text-xs sm:text-[13px]'
+                          } ${
                             isPositive
                               ? 'text-[#00c896]'
                               : isNegative

@@ -2,23 +2,10 @@ export function formatBtc(
   value: number,
   options?: { signed?: boolean; decimals?: number; showUnit?: boolean; compactSats?: boolean }
 ): string {
-  const { signed = false, decimals = 4, showUnit = true, compactSats = false } = options ?? {};
+  const { signed = false, showUnit = true } = options ?? {};
   const abs = Math.abs(value);
-
-  if (compactSats && abs > 0 && abs < 0.001) {
-    const sats = Math.round(value * 100_000_000);
-    const sign = signed && sats > 0 ? '+' : '';
-    const absSats = Math.abs(sats);
-    const formattedSats =
-      absSats >= 10_000
-        ? `${sign}${sats < 0 ? '-' : ''}${(absSats / 1_000).toFixed(1)}k`
-        : `${sign}${sats.toLocaleString('pt-BR')}`;
-    return showUnit ? `${formattedSats} sats` : formattedSats;
-  }
-
-  const effectiveDecimals = abs > 0 && abs < 0.001 && decimals < 5 ? 5 : decimals;
-  const sign = signed && value > 0.00000001 ? '+' : value < -0.00000001 ? '-' : '';
-  const formatted = abs.toFixed(effectiveDecimals);
+  const sign = signed && value > 0.000000005 ? '+' : value < -0.000000005 ? '-' : '';
+  const formatted = abs.toFixed(8);
   return showUnit ? `${sign}${formatted} BTC` : `${sign}${formatted}`;
 }
 
