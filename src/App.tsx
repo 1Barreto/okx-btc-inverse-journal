@@ -4,6 +4,7 @@ import { CheckCircle2, Database, Info, Lock } from 'lucide-react';
 import { createMockJournalState } from './data/mockData';
 import { buildDailySeries } from './lib/accounting';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { getSavedTheme, THEME_STORAGE_KEY, type ThemeId } from './lib/themes';
 import {
   clearAllUserDataInSupabase,
   fetchJournalStateFromSupabase,
@@ -66,6 +67,7 @@ function loadLocalFallbackState(): JournalState {
 }
 
 export const App: React.FC = () => {
+  const [theme, setTheme] = useState<ThemeId>(() => getSavedTheme());
   // Supabase Auth Session state
   const [session, setSession] = useState<Session | null>(null);
   const [authChecking, setAuthChecking] = useState<boolean>(isSupabaseConfigured);
@@ -103,6 +105,16 @@ export const App: React.FC = () => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [toast, setToast] = useState<{ kind: 'success' | 'info' | 'error'; message: string } | null>(null);
   const [manualTradeDate, setManualTradeDate] = useState<string | null>(null);
+
+  // Apply & persist active dark theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   const showToast = useCallback((kind: 'success' | 'info' | 'error', message: string) => {
     setToast({ kind, message });
@@ -198,10 +210,10 @@ export const App: React.FC = () => {
   // Auth Guards when Supabase is configured
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-[#e6edf3] flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}>
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 rounded-full border-2 border-[#f7931a] border-t-transparent animate-spin" />
-          <span className="text-xs text-[#8b949e]">Verificando sessão autenticada...</span>
+          <div className="h-7 w-7 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
+          <span className="text-xs text-[var(--text-secondary)]">Verificando sessão autenticada...</span>
         </div>
       </div>
     );
@@ -571,6 +583,8 @@ export const App: React.FC = () => {
 
   return (
     <Layout
+      theme={theme}
+      onChangeTheme={setTheme}
       activeNav={activeNav}
       onSelectNav={handleSelectNav}
       accounts={state.accounts}
@@ -589,55 +603,56 @@ export const App: React.FC = () => {
     >
       {/* Banner quando Supabase ainda nao foi configurado no .env.local */}
       {!isSupabaseConfigured && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f7931a]/30 bg-[#f7931a]/10 px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2 text-[#e6edf3]">
-            <Lock className="h-3.5 w-3.5 text-[#f7931a] shrink-0" />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 surface-card px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[var(--text-primary)]">
+            <Lock className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--collateral)' }} />
             <span>
-              <strong>Fase 2 pronta no código:</strong> aguardando <code className="num">.env.local</code> com as chaves públicas do seu projeto Supabase para ativar Login + RLS em nuvem.
+              <strong>Modo local:</strong> aguardando <code className="num">.env.local</code> com as chaves públicas do Supabase.
             </span>
           </div>
           <button
             type="button"
             onClick={() => setPreviewLogin(true)}
-            className="rounded-lg border border-[#f7931a]/40 bg-[#0b0e14]/70 px-3 py-1 text-[11px] font-medium text-[#f7931a] hover:bg-[#0b0e14] cursor-pointer"
+            className="btn-ghost px-3 py-1 text-[11px] font-medium cursor-pointer"
           >
-            Pré-visualizar Tela de Login
+            Pré-visualizar Login
           </button>
         </div>
       )}
 
       {/* Banner de boas-vindas quando o banco Supabase esta autenticado mas ainda vazio */}
       {isLiveCloud && !cloudLoading && state.trades.length === 0 && state.snapshots.length === 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#00c896]/30 bg-[#00c896]/10 px-4 py-3 text-xs">
-          <div className="flex items-center gap-2.5 text-[#e6edf3]">
-            <Database className="h-4 w-4 text-[#00c896] shrink-0" />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 surface-card px-4 py-3 text-xs">
+          <div className="flex items-center gap-2.5 text-[var(--text-primary)]">
+            <Database className="h-4 w-4 shrink-0" style={{ color: 'var(--profit)' }} />
             <span>
-              <strong>Supabase conectado e protegido por RLS!</strong> Seu banco ainda está vazio — você pode popular os dados demo para testar a persistência em nuvem agora ou avançar direto para a <strong>Fase 3 (OKX API)</strong>.
+              <strong>Supabase conectado com RLS.</strong> Clique em <strong>Sincronizar OKX</strong> no topo para importar seus dados reais ou teste com o conjunto demo.
             </span>
           </div>
           <button
             type="button"
             disabled={cloudBusy}
             onClick={handleResetDemoData}
-            className="rounded-lg bg-[#00c896] px-3 py-1.5 text-[11px] font-semibold text-[#0b0e14] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="btn-primary px-3 py-1.5 text-[11px] font-semibold disabled:opacity-50 cursor-pointer"
           >
-            {cloudBusy ? 'Gravando no Supabase...' : 'Testar com Dados Demo no Supabase'}
+            {cloudBusy ? 'Gravando...' : 'Testar com Dados Demo'}
           </button>
         </div>
       )}
 
       {cloudLoading ? (
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_370px] gap-5 animate-pulse">
-          <div className="h-[520px] rounded-xl border border-[#1f2633] bg-[#131722]" />
+        <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-5 animate-pulse">
+          <div className="h-[520px] surface-card" />
           <div className="space-y-4">
-            <div className="h-[260px] rounded-xl border border-[#1f2633] bg-[#131722]" />
-            <div className="h-[140px] rounded-xl border border-[#1f2633] bg-[#131722]" />
+            <div className="h-[260px] surface-card" />
+            <div className="h-[140px] surface-card" />
           </div>
         </div>
       ) : (
         <>
           {activeNav === 'calendar' && (
             <CalendarView
+              theme={theme}
               year={calYear}
               month={calMonth}
               onChangeMonth={(y, m) => {
@@ -658,6 +673,7 @@ export const App: React.FC = () => {
 
           {activeNav === 'analytics' && (
             <AnalyticsView
+              theme={theme}
               year={2026}
               series={series}
               onSelectMonthInCalendar={(y, m) => {
@@ -690,6 +706,8 @@ export const App: React.FC = () => {
 
           {activeNav === 'settings' && (
             <SettingsView
+              theme={theme}
+              onChangeTheme={setTheme}
               state={state}
               onUpdateSettings={handleUpdateSettings}
               onAddAccount={handleAddAccount}
@@ -733,14 +751,15 @@ export const App: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-2.5 rounded-xl border border-[#2d3748] bg-[#131722] px-4 py-3 text-xs text-[#e6edf3] shadow-lg"
+          className="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-2.5 surface-card px-4 py-3 text-xs text-[var(--text-primary)] shadow-2xl"
+          style={{ borderColor: 'var(--border-strong)' }}
         >
           {toast.kind === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00c896]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--profit)' }} />
           ) : toast.kind === 'error' ? (
-            <Info className="h-4 w-4 shrink-0 text-[#ff4976]" />
+            <Info className="h-4 w-4 shrink-0" style={{ color: 'var(--loss)' }} />
           ) : (
-            <Info className="h-4 w-4 shrink-0 text-[#f7931a]" />
+            <Info className="h-4 w-4 shrink-0" style={{ color: 'var(--collateral)' }} />
           )}
           <span>{toast.message}</span>
         </div>

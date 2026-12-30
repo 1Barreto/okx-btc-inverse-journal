@@ -102,15 +102,15 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#e6edf3]">Trades Log</h1>
-          <p className="text-xs text-[#8b949e]">
-            Histórico detalhado de posições fechadas na OKX com edição de estratégia, risco inicial (1R) e notas.
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">Trades Log</h1>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Histórico detalhado de fechamentos OKX com edição de tags, risco inicial (1R) e notas.
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenNewTrade}
-          className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg bg-[#f7931a] px-3.5 py-2 text-xs font-semibold text-[#0b0e14] hover:opacity-90 cursor-pointer"
+          className="btn-primary inline-flex items-center gap-1.5 self-start sm:self-auto px-3.5 py-2 text-xs font-semibold cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Novo Trade Manual
@@ -118,61 +118,39 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
       </div>
 
       {/* Filters Bar */}
-      <div className="rounded-xl border border-[#1f2633] bg-[#131722] p-3.5 flex flex-wrap items-end gap-3">
+      <div className="surface-card p-3.5 flex flex-wrap items-end gap-3">
         <div className="flex-1 min-w-[200px]">
-          <label className="block text-[11px] text-[#8b949e] mb-1">Buscar notas / ID</label>
+          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Buscar notas / ID</label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8b949e]" />
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-secondary)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Ex: hedge, breakout, OKX-POS..."
-              className="w-full rounded-lg border border-[#1f2633] bg-[#0b0e14] pl-8 pr-3 py-1.5 text-xs text-[#e6edf3] placeholder-[#8b949e]/60"
+              placeholder="Ex: hedge, breakout..."
+              className="input-field w-full pl-8 pr-3 py-1.5 text-xs placeholder:text-[var(--text-muted)]"
             />
           </div>
         </div>
-
         <div>
-          <label className="block text-[11px] text-[#8b949e] mb-1">De</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-2.5 py-1.5 text-xs text-[#e6edf3]"
-          />
+          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">De</label>
+          <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="input-field num px-2.5 py-1.5 text-xs" />
         </div>
-
         <div>
-          <label className="block text-[11px] text-[#8b949e] mb-1">Até</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-2.5 py-1.5 text-xs text-[#e6edf3]"
-          />
+          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Até</label>
+          <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="input-field num px-2.5 py-1.5 text-xs" />
         </div>
-
         <div>
-          <label className="block text-[11px] text-[#8b949e] mb-1">Direção</label>
-          <select
-            value={sideFilter}
-            onChange={(e) => setSideFilter(e.target.value as 'ALL' | 'LONG' | 'SHORT')}
-            className="rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-1.5 text-xs text-[#e6edf3]"
-          >
+          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Direção</label>
+          <select value={sideFilter} onChange={(e) => setSideFilter(e.target.value as 'ALL' | 'LONG' | 'SHORT')} className="input-field px-3 py-1.5 text-xs">
             <option value="ALL">Todas</option>
             <option value="LONG">LONG</option>
             <option value="SHORT">SHORT</option>
           </select>
         </div>
-
         <div>
-          <label className="block text-[11px] text-[#8b949e] mb-1">Tag</label>
-          <select
-            value={tagFilter}
-            onChange={(e) => setTagFilter(e.target.value)}
-            className="rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-1.5 text-xs text-[#e6edf3]"
-          >
+          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Tag</label>
+          <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} className="input-field px-3 py-1.5 text-xs">
             <option value="ALL">Todas as tags</option>
             {allTags.map((tg) => (
               <option key={tg} value={tg}>
@@ -183,48 +161,42 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
         </div>
       </div>
 
-      {/* Filtered Summary Strip */}
+      {/* Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="rounded-xl border border-[#1f2633] bg-[#131722] px-4 py-3">
-          <div className="text-[11px] text-[#8b949e]">Trades Filtrados</div>
-          <div className="mt-1 num text-sm font-semibold text-[#e6edf3]">{summary.count}</div>
+        <div className="surface-card px-4 py-3">
+          <div className="text-[11px] text-[var(--text-secondary)]">Trades Filtrados</div>
+          <div className="mt-1 num text-sm font-semibold text-[var(--text-primary)]">{summary.count}</div>
         </div>
-        <div className="rounded-xl border border-[#1f2633] bg-[#131722] px-4 py-3">
-          <div className="text-[11px] text-[#8b949e]">Win Rate</div>
-          <div className="mt-1 num text-sm font-semibold text-[#e6edf3]">
-            {summary.winRate.toFixed(1)}%
+        <div className="surface-card px-4 py-3">
+          <div className="text-[11px] text-[var(--text-secondary)]">Win Rate</div>
+          <div className="mt-1 num text-sm font-semibold text-[var(--text-primary)]">{summary.winRate.toFixed(1)}%</div>
+        </div>
+        <div className="surface-card px-4 py-3">
+          <div className="text-[11px] text-[var(--text-secondary)]">PnL Líquido (BTC)</div>
+          <div className="mt-1 num text-sm font-semibold" style={{ color: summary.netBtc >= 0 ? 'var(--profit)' : 'var(--loss)' }}>
+            {formatBtc(summary.netBtc, { signed: true })}
           </div>
         </div>
-        <div className="rounded-xl border border-[#1f2633] bg-[#131722] px-4 py-3">
-          <div className="text-[11px] text-[#8b949e]">PnL Líquido (BTC)</div>
-          <div
-            className={`mt-1 num text-sm font-semibold ${
-              summary.netBtc >= 0 ? 'text-[#00c896]' : 'text-[#ff4976]'
-            }`}
-          >
-            {formatBtc(summary.netBtc, { signed: true, decimals: 4 })}
+        <div className="surface-card px-4 py-3">
+          <div className="text-[11px] text-[var(--text-secondary)]">Taxas + Funding</div>
+          <div className="mt-1 num text-sm font-semibold text-[var(--text-secondary)]">
+            {formatBtc(summary.feesBtc + summary.fundingBtc, { signed: true })}
           </div>
         </div>
-        <div className="rounded-xl border border-[#1f2633] bg-[#131722] px-4 py-3">
-          <div className="text-[11px] text-[#8b949e]">Taxas + Funding</div>
-          <div className="mt-1 num text-sm font-semibold text-[#8b949e]">
-            {formatBtc(summary.feesBtc + summary.fundingBtc, { signed: true, decimals: 5 })}
-          </div>
-        </div>
-        <div className="rounded-xl border border-[#1f2633] bg-[#131722] px-4 py-3">
-          <div className="text-[11px] text-[#8b949e]">Média R-Multiple</div>
-          <div className="mt-1 num text-sm font-semibold text-[#e6edf3]">
+        <div className="surface-card px-4 py-3">
+          <div className="text-[11px] text-[var(--text-secondary)]">Média R-Multiple</div>
+          <div className="mt-1 num text-sm font-semibold text-[var(--text-primary)]">
             {summary.avgR !== null ? `${summary.avgR >= 0 ? '+' : ''}${summary.avgR.toFixed(2)}R` : '—'}
           </div>
         </div>
       </div>
 
-      {/* Trades Table */}
-      <section className="rounded-xl border border-[#1f2633] bg-[#131722] overflow-hidden">
+      {/* Table */}
+      <section className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#1f2633] bg-[#0e121a] text-[11px] uppercase tracking-wider text-[#8b949e]">
+              <tr className="border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)]" style={{ backgroundColor: 'var(--bg-surface-2)' }}>
                 <th className="px-4 py-3 font-medium">Data</th>
                 <th className="px-3 py-3 font-medium">Conta</th>
                 <th className="px-3 py-3 font-medium">Lado</th>
@@ -237,69 +209,50 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                 <th className="px-4 py-3 font-medium text-right">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1f2633]">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {filteredTrades.slice(0, 80).map((t) => {
                 const isEditing = editingId === t.id;
-                const rMult =
-                  t.initialRiskBtc && t.initialRiskBtc > 0
-                    ? t.netPnlBtc / t.initialRiskBtc
-                    : null;
+                const rMult = t.initialRiskBtc && t.initialRiskBtc > 0 ? t.netPnlBtc / t.initialRiskBtc : null;
 
                 return (
                   <React.Fragment key={t.id}>
-                    <tr className="hover:bg-[#191f2e]/45 transition-colors">
+                    <tr className="hover:bg-[var(--bg-elevated)]/45 transition-colors">
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="num text-[#e6edf3]">{formatDatePt(t.closedDate)}</div>
-                        <div className="text-[10px] text-[#8b949e]">{t.source}</div>
+                        <div className="num text-[var(--text-primary)]">{formatDatePt(t.closedDate)}</div>
+                        <div className="text-[10px] text-[var(--text-secondary)]">{t.source}</div>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-[#e6edf3]">
-                        {accountName(t.accountId)}
-                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-[var(--text-primary)]">{accountName(t.accountId)}</td>
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <span
-                          className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                            t.side === 'LONG'
-                              ? 'bg-[#00c896]/15 text-[#00c896]'
-                              : 'bg-[#ff4976]/15 text-[#ff4976]'
-                          }`}
-                        >
+                        <span className="text-[11px] font-semibold" style={{ color: t.side === 'LONG' ? 'var(--profit)' : 'var(--loss)' }}>
                           {t.side}
                         </span>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-right num text-[#e6edf3]">
+                      <td className="px-3 py-3 whitespace-nowrap text-right num text-[var(--text-primary)]">
                         {formatPrice(t.avgEntryPx)} → {formatPrice(t.avgExitPx)}
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-right">
-                        <span className="num text-[#e6edf3]">{t.contracts} cts</span>
-                        <span className="ml-1.5 num text-[11px] text-[#8b949e]">{t.leverage}x</span>
+                      <td className="px-3 py-3 whitespace-nowrap text-right num">
+                        <span className="text-[var(--text-primary)]">{t.contracts} cts</span>
+                        <span className="ml-1.5 text-[11px] text-[var(--text-secondary)]">{t.leverage}x</span>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-right num text-[11px] text-[#8b949e]">
-                        {formatBtc(t.feeBtc + t.fundingBtc, { signed: true, decimals: 5, showUnit: false })}
+                      <td className="px-3 py-3 whitespace-nowrap text-right num text-[11px] text-[var(--text-secondary)]">
+                        {formatBtc(t.feeBtc + t.fundingBtc, { signed: true, showUnit: false })}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
-                        <div
-                          className={`num font-semibold ${
-                            t.netPnlBtc >= 0 ? 'text-[#00c896]' : 'text-[#ff4976]'
-                          }`}
-                        >
-                          {formatBtc(t.netPnlBtc, { signed: true, decimals: 5 })}
+                        <div className="num font-medium" style={{ color: t.netPnlBtc >= 0 ? 'var(--profit)' : 'var(--loss)' }}>
+                          {formatBtc(t.netPnlBtc, { signed: true })}
                         </div>
-                        <div className="num text-[10px] text-[#8b949e]">
+                        <div className="num text-[10px] text-[var(--text-secondary)]">
                           {formatUsd(t.netPnlBtc * t.exitBtcPrice, { signed: true })}
                         </div>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right num">
                         {rMult !== null ? (
-                          <span
-                            className={
-                              rMult >= 0 ? 'text-[#00c896] font-medium' : 'text-[#ff4976] font-medium'
-                            }
-                          >
+                          <span style={{ color: rMult >= 0 ? 'var(--profit)' : 'var(--loss)' }}>
                             {rMult >= 0 ? '+' : ''}
                             {rMult.toFixed(2)}R
                           </span>
                         ) : (
-                          <span className="text-[#8b949e]">—</span>
+                          <span className="text-[var(--text-secondary)]">—</span>
                         )}
                       </td>
                       <td className="px-3 py-3 max-w-[260px]">
@@ -307,13 +260,14 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                           {t.tags.map((tg) => (
                             <span
                               key={tg}
-                              className="rounded-full bg-[#191f2e] border border-[#2d3748] px-2 py-0.5 text-[10px] text-[#e6edf3]"
+                              className="px-2 py-0.5 text-[10px] text-[var(--text-primary)]"
+                              style={{ backgroundColor: 'var(--bg-elevated)', borderRadius: 'var(--radius-pill)' }}
                             >
                               {tg}
                             </span>
                           ))}
                         </div>
-                        <p className="text-[11px] text-[#8b949e] truncate" title={t.notes}>
+                        <p className="text-[11px] text-[var(--text-secondary)] truncate" title={t.notes}>
                           {t.notes}
                         </p>
                       </td>
@@ -321,7 +275,7 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                         <button
                           type="button"
                           onClick={() => (isEditing ? setEditingId(null) : startEdit(t))}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#1f2633] bg-[#0e121a] px-2.5 py-1 text-[11px] text-[#8b949e] hover:text-[#e6edf3] hover:border-[#2d3748] cursor-pointer"
+                          className="btn-ghost inline-flex items-center gap-1 px-2.5 py-1 text-[11px] cursor-pointer"
                         >
                           <Edit3 className="h-3 w-3" />
                           Editar
@@ -330,8 +284,8 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                     </tr>
 
                     {isEditing && (
-                      <tr className="bg-[#0e121a]">
-                        <td colSpan={10} className="px-4 py-3.5 border-b border-[#2d3748]">
+                      <tr style={{ backgroundColor: 'var(--bg-surface-2)' }}>
+                        <td colSpan={10} className="px-4 py-3.5 border-b border-[var(--border-strong)]">
                           <div className="grid grid-cols-1 lg:grid-cols-[1fr_160px_auto] gap-3 items-end">
                             <div className="space-y-2">
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -342,11 +296,13 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                                       key={tg}
                                       type="button"
                                       onClick={() => toggleDraftTag(tg)}
-                                      className={`rounded-full px-2.5 py-0.5 text-[11px] cursor-pointer ${
-                                        active
-                                          ? 'bg-[#f7931a]/20 text-[#f7931a] border border-[#f7931a]/40'
-                                          : 'bg-[#131722] text-[#8b949e] border border-[#1f2633]'
-                                      }`}
+                                      className="px-2.5 py-0.5 text-[11px] cursor-pointer"
+                                      style={{
+                                        borderRadius: 'var(--radius-pill)',
+                                        backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface)',
+                                        border: active ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
+                                        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                                      }}
                                     >
                                       {tg}
                                     </button>
@@ -357,39 +313,27 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
                                 type="text"
                                 value={draftNotes}
                                 onChange={(e) => setDraftNotes(e.target.value)}
-                                placeholder="Editar anotações da operação..."
-                                className="w-full rounded-lg border border-[#2d3748] bg-[#131722] px-3 py-1.5 text-xs text-[#e6edf3]"
+                                placeholder="Editar anotações..."
+                                className="input-field w-full px-3 py-1.5 text-xs"
                               />
                             </div>
-
                             <div>
-                              <label className="block text-[11px] text-[#8b949e] mb-1">
-                                Risco Inicial 1R (BTC)
-                              </label>
+                              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Risco 1R (BTC)</label>
                               <input
                                 type="number"
-                                step="0.0005"
+                                step="0.0001"
                                 min="0"
                                 value={draftRisk}
                                 onChange={(e) => setDraftRisk(e.target.value)}
-                                className="w-full num rounded-lg border border-[#2d3748] bg-[#131722] px-2.5 py-1.5 text-xs text-[#e6edf3]"
+                                className="input-field num w-full px-2.5 py-1.5 text-xs"
                               />
                             </div>
-
                             <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => saveEdit(t.id)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#00c896] px-3 py-1.5 text-xs font-semibold text-[#0b0e14] cursor-pointer"
-                              >
+                              <button type="button" onClick={() => saveEdit(t.id)} className="btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold cursor-pointer">
                                 <Check className="h-3.5 w-3.5" />
                                 Salvar
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                className="rounded-lg border border-[#1f2633] p-1.5 text-[#8b949e] hover:text-[#e6edf3] cursor-pointer"
-                              >
+                              <button type="button" onClick={() => setEditingId(null)} className="btn-ghost p-1.5 cursor-pointer">
                                 <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
@@ -403,11 +347,6 @@ export const TradesLogView: React.FC<TradesLogViewProps> = ({
             </tbody>
           </table>
         </div>
-        {filteredTrades.length > 80 && (
-          <div className="border-t border-[#1f2633] px-4 py-2.5 text-center text-[11px] text-[#8b949e]">
-            Exibindo os 80 trades mais recentes de {filteredTrades.length} filtrados. Ajuste o intervalo de datas para refinar.
-          </div>
-        )}
       </section>
     </div>
   );

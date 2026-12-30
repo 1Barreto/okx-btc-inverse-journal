@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Palette,
   Plus,
   RotateCcw,
   Server,
@@ -15,10 +17,13 @@ import type {
   Trade,
   TradingAccount,
 } from '../types/trading';
+import { THEMES, type ThemeId } from '../lib/themes';
 import { parseOkxCsv } from '../lib/accounting';
 import { formatBtc, formatTimestampPt } from '../lib/format';
 
 interface SettingsViewProps {
+  theme: ThemeId;
+  onChangeTheme: (next: ThemeId) => void;
   state: JournalState;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onAddAccount: (acc: Omit<TradingAccount, 'id'>) => void;
@@ -30,6 +35,8 @@ interface SettingsViewProps {
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
+  theme,
+  onChangeTheme,
   state,
   onUpdateSettings,
   onAddAccount,
@@ -110,140 +117,191 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight text-[#e6edf3]">Configurações</h1>
-        <p className="text-xs text-[#8b949e]">
-          Gerenciamento de contas OKX, parâmetros do contrato Inverse, metas mensais, importação de CSV e backup.
+        <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">Configurações</h1>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Aparência (5 temas dark), contas OKX, parâmetros do contrato Inverse, metas, CSV e backup.
         </p>
       </div>
 
-      {/* Sync Status & Architecture */}
-      <section className="rounded-xl border border-[#1f2633] bg-[#131722] p-5 space-y-3">
+      {/* 5 Dark Themes Picker */}
+      <section className="surface-card p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Palette className="h-4 w-4 text-[var(--accent)]" />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              Aparência &amp; Layout (5 Versões Dark)
+            </h2>
+          </div>
+          <span className="text-[11px] text-[var(--text-secondary)]">
+            Também alternável pelo menu no topo
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {THEMES.map((t) => {
+            const active = t.id === theme;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onChangeTheme(t.id)}
+                className="text-left p-3.5 transition-all cursor-pointer"
+                style={{
+                  borderRadius: 'var(--radius-control)',
+                  backgroundColor: active ? 'var(--bg-elevated)' : 'var(--bg-surface-2)',
+                  border: active ? '1px solid var(--accent)' : '1px solid var(--border-subtle)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)]">{t.name}</span>
+                  {active && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--text-secondary)] leading-snug">
+                  {t.subtitle}
+                </p>
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {[t.swatches.bg, t.swatches.surface, t.swatches.accent, t.swatches.profit, t.swatches.loss, t.swatches.collateral].map(
+                      (hex, idx) => (
+                        <span
+                          key={idx}
+                          className="h-3 w-3 rounded-full border border-white/20"
+                          style={{ backgroundColor: hex }}
+                        />
+                      )
+                    )}
+                  </div>
+                  <span className="text-[10px] text-[var(--text-muted)]">{t.fontsLabel}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Sync Status */}
+      <section className="surface-card p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-[#f7931a]" />
-            <h2 className="text-sm font-semibold text-[#e6edf3]">
+            <Server className="h-4 w-4 text-[var(--accent)]" />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               Status da Sincronização OKX API v5 &amp; Supabase
             </h2>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium border ${
-              settings.syncMode === 'SUPABASE_LIVE'
-                ? 'bg-[#00c896]/15 border-[#00c896]/30 text-[#00c896]'
-                : 'bg-[#f7931a]/15 border-[#f7931a]/30 text-[#f7931a]'
-            }`}
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-medium"
+            style={{
+              borderRadius: 'var(--radius-pill)',
+              backgroundColor: settings.syncMode === 'SUPABASE_LIVE' ? 'var(--profit-soft)' : 'var(--collateral-soft)',
+              color: settings.syncMode === 'SUPABASE_LIVE' ? 'var(--profit)' : 'var(--collateral)',
+            }}
           >
             {settings.syncMode === 'SUPABASE_LIVE'
               ? 'Supabase + Edge Function sync-okx Ativos'
-              : 'Aguardando .env.local (Fase 2)'}
+              : 'Aguardando .env.local'}
           </span>
         </div>
-        <p className="text-xs text-[#8b949e] leading-relaxed">
+        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
           {settings.syncMode === 'SUPABASE_LIVE' ? (
             <>
-              Autenticação, banco <strong className="text-[#e6edf3]">PostgreSQL com RLS</strong> e a Edge Function{' '}
-              <code className="num text-[#e6edf3]">sync-okx</code> estão publicados. Cadastre suas chaves Read-Only no secret{' '}
-              <code className="num text-[#f7931a]">OKX_ACCOUNTS_JSON</code> do Supabase e clique em{' '}
-              <strong className="text-[#e6edf3]">Sincronizar OKX</strong> no topo.
+              Autenticação, banco <strong className="text-[var(--text-primary)]">PostgreSQL com RLS</strong> e a Edge Function{' '}
+              <code className="num text-[var(--text-primary)]">sync-okx</code> estão publicados. Para adicionar subcontas, cadastre{' '}
+              <code className="num text-[var(--text-primary)]">OKX_SUB1_API_KEY</code>,{' '}
+              <code className="num text-[var(--text-primary)]">OKX_SUB1_SECRET_KEY</code> e{' '}
+              <code className="num text-[var(--text-primary)]">OKX_SUB1_PASSPHRASE</code> nos Secrets do Supabase.
             </>
           ) : (
-            <>
-              Crie o projeto no Supabase e configure o arquivo <code className="num text-[#e6edf3]">.env.local</code> seguindo o passo a passo da{' '}
-              <strong className="text-[#e6edf3]">Fase 2</strong> para ativar o login privado e persistência em nuvem.
-            </>
+            <>Configure <code className="num">.env.local</code> com as chaves públicas do Supabase para ativar Login + RLS.</>
           )}
         </p>
-        <div className="text-[11px] text-[#8b949e]">
-          Última sincronização registrada:{' '}
-          <span className="num text-[#e6edf3]">{formatTimestampPt(settings.lastSyncAt)}</span>
+        <div className="text-[11px] text-[var(--text-secondary)]">
+          Última sincronização:{' '}
+          <span className="num text-[var(--text-primary)]">{formatTimestampPt(settings.lastSyncAt)}</span>
         </div>
       </section>
 
       {/* Accounts Management */}
-      <section className="rounded-xl border border-[#1f2633] bg-[#131722] p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-[#e6edf3]">Contas OKX Cadastradas</h2>
+      <section className="surface-card p-5 space-y-4">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Contas OKX Cadastradas</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {accounts.map((acc) => (
-            <div
-              key={acc.id}
-              className="rounded-lg border border-[#1f2633] bg-[#0e121a] p-3.5 flex items-center justify-between"
-            >
+            <div key={acc.id} className="surface-sub p-3.5 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[#e6edf3]">{acc.name}</span>
-                  <span className="rounded bg-[#191f2e] px-1.5 py-0.5 text-[10px] font-medium text-[#8b949e]">
+                  <span className="text-sm font-semibold text-[var(--text-primary)]">{acc.name}</span>
+                  <span
+                    className="px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]"
+                    style={{ backgroundColor: 'var(--bg-elevated)', borderRadius: '4px' }}
+                  >
                     {acc.type === 'MAIN' ? 'Principal' : 'Subconta'}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#8b949e] mt-0.5">{acc.label}</div>
+                <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{acc.label}</div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] text-[#8b949e]">Saldo Inicial Ref.</div>
-                <div className="num text-xs font-semibold text-[#f7931a]">
-                  {formatBtc(acc.initialBtcBalance, { decimals: 4 })}
+                <div className="text-[10px] text-[var(--text-secondary)]">Saldo Inicial Ref.</div>
+                <div className="num text-xs font-medium" style={{ color: 'var(--collateral)' }}>
+                  {formatBtc(acc.initialBtcBalance)}
                 </div>
               </div>
             </div>
           ))}
         </div>
 
-        <form onSubmit={handleCreateSubaccount} className="flex flex-wrap items-end gap-3 pt-2 border-t border-[#1f2633]">
+        <form onSubmit={handleCreateSubaccount} className="flex flex-wrap items-end gap-3 pt-3 border-t border-[var(--border-subtle)]">
           <div className="flex-1 min-w-[180px]">
-            <label className="block text-[11px] text-[#8b949e] mb-1">Adicionar Subconta</label>
+            <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Adicionar Subconta</label>
             <input
               type="text"
               value={newSubName}
               onChange={(e) => setNewSubName(e.target.value)}
-              placeholder="Ex: Subconta 02 (Hedge)"
-              className="w-full rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              placeholder="Ex: Subconta 01"
+              className="input-field w-full px-3 py-2 text-xs"
             />
           </div>
           <div className="w-36">
-            <label className="block text-[11px] text-[#8b949e] mb-1">Saldo Inicial (BTC)</label>
+            <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Saldo Inicial (BTC)</label>
             <input
               type="number"
               step="0.01"
               min="0"
               value={newSubBalance}
               onChange={(e) => setNewSubBalance(e.target.value)}
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2d3748] bg-[#191f2e] px-3.5 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#f7931a] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5 text-[#f7931a]" />
+          <button type="submit" className="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer">
+            <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
             Adicionar
           </button>
         </form>
       </section>
 
       {/* OKX Parameters & Goals */}
-      <section className="rounded-xl border border-[#1f2633] bg-[#131722] p-5 space-y-4">
+      <section className="surface-card p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-semibold text-[#e6edf3]">
-            Parâmetros OKX (<code className="num text-[#f7931a]">BTC-USD-SWAP</code>) &amp; Metas
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            Parâmetros OKX (<code className="num" style={{ color: 'var(--collateral)' }}>BTC-USD-SWAP</code>) &amp; Metas
           </h2>
-          <p className="text-xs text-[#8b949e] mt-0.5">
-            Taxas padrão abaixo são usadas exclusivamente como estimativa em lançamentos manuais; dados vindos da API OKX sempre usam os valores reais liquidados.
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Taxas padrão usadas apenas em lançamentos manuais; dados sincronizados da API OKX usam sempre os valores reais liquidados.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Valor por Contrato (USD)</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Valor por Contrato (USD)</label>
             <input
               type="number"
               value={settings.contractValueUsd}
               onChange={(e) =>
                 onUpdateSettings({ contractValueUsd: Math.max(1, parseFloat(e.target.value) || 100) })
               }
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
-
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Taxa Maker Padrão (%)</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Taxa Maker Padrão (%)</label>
             <input
               type="number"
               step="0.005"
@@ -251,12 +309,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 onUpdateSettings({ defaultMakerFeePct: Math.max(0, parseFloat(e.target.value) || 0) })
               }
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
-
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Taxa Taker Padrão (%)</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Taxa Taker Padrão (%)</label>
             <input
               type="number"
               step="0.005"
@@ -264,75 +321,65 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 onUpdateSettings({ defaultTakerFeePct: Math.max(0, parseFloat(e.target.value) || 0) })
               }
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
-
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Saldo Inicial Ref. (Eq_BTC₀)</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Saldo Inicial Ref. (Eq_BTC₀)</label>
             <input
               type="number"
-              step="0.05"
+              step="0.001"
               value={settings.referenceInitialBtc}
               onChange={(e) =>
-                onUpdateSettings({
-                  referenceInitialBtc: Math.max(0, parseFloat(e.target.value) || 0),
-                })
+                onUpdateSettings({ referenceInitialBtc: Math.max(0, parseFloat(e.target.value) || 0) })
               }
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
-
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Unidade da Meta Mensal</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Unidade da Meta Mensal</label>
             <select
               value={settings.monthlyGoalUnit}
               onChange={(e) => onUpdateSettings({ monthlyGoalUnit: e.target.value as GoalUnit })}
-              className="w-full rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field w-full px-3 py-2 text-xs"
             >
               <option value="PCT_BTC">% BTC (Rentabilidade)</option>
               <option value="BTC">BTC Absoluto</option>
               <option value="USD">USD Patrimonial</option>
             </select>
           </div>
-
           <div>
-            <label className="block text-xs text-[#8b949e] mb-1">Alvo da Meta Mensal</label>
+            <label className="block text-xs text-[var(--text-secondary)] mb-1">Alvo da Meta Mensal</label>
             <input
               type="number"
               step="0.1"
               value={settings.monthlyGoalTarget}
               onChange={(e) =>
-                onUpdateSettings({
-                  monthlyGoalTarget: Math.max(0, parseFloat(e.target.value) || 0),
-                })
+                onUpdateSettings({ monthlyGoalTarget: Math.max(0, parseFloat(e.target.value) || 0) })
               }
-              className="w-full num rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+              className="input-field num w-full px-3 py-2 text-xs"
             />
           </div>
         </div>
       </section>
 
-      {/* OKX CSV Importer + JSON Backup */}
+      {/* CSV & JSON */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <section className="rounded-xl border border-[#1f2633] bg-[#131722] p-5 space-y-3">
+        <section className="surface-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="h-4 w-4 text-[#00c896]" />
-            <h2 className="text-sm font-semibold text-[#e6edf3]">
-              Importador de CSV da OKX
-            </h2>
+            <FileSpreadsheet className="h-4 w-4" style={{ color: 'var(--profit)' }} />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">Importador de CSV da OKX</h2>
           </div>
-          <p className="text-xs text-[#8b949e]">
-            Contingência para importar relatórios de <em>Position history</em> ou <em>Order history</em> da OKX com deduplicação automática.
+          <p className="text-xs text-[var(--text-secondary)]">
+            Importe relatórios de <em>Position history</em> ou <em>Order history</em> com deduplicação automática.
           </p>
-
           <div className="space-y-2.5">
             <div>
-              <label className="block text-[11px] text-[#8b949e] mb-1">Conta de Destino</label>
+              <label className="block text-[11px] text-[var(--text-secondary)] mb-1">Conta de Destino</label>
               <select
                 value={csvAccountId}
                 onChange={(e) => setCsvAccountId(e.target.value)}
-                className="w-full rounded-lg border border-[#1f2633] bg-[#0b0e14] px-3 py-2 text-xs text-[#e6edf3]"
+                className="input-field w-full px-3 py-2 text-xs"
               >
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -341,20 +388,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 ))}
               </select>
             </div>
-
-            <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#2d3748] bg-[#0e121a] px-4 py-3 text-xs font-medium text-[#e6edf3] hover:border-[#00c896] cursor-pointer">
-              <Upload className="h-4 w-4 text-[#00c896]" />
+            <label className="btn-ghost flex items-center justify-center gap-2 border-dashed px-4 py-3 text-xs font-medium cursor-pointer">
+              <Upload className="h-4 w-4" style={{ color: 'var(--profit)' }} />
               Selecionar arquivo .CSV da OKX
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                onChange={handleCsvFileUpload}
-                className="hidden"
-              />
+              <input type="file" accept=".csv,text/csv" onChange={handleCsvFileUpload} className="hidden" />
             </label>
-
             {csvFeedback && (
-              <div className="flex items-center gap-1.5 text-xs text-[#00c896]">
+              <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--profit)' }}>
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>{csvFeedback}</span>
               </div>
@@ -362,60 +402,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </section>
 
-        <section className="rounded-xl border border-[#1f2633] bg-[#131722] p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-[#e6edf3]">Backup &amp; Restauração JSON</h2>
-          <p className="text-xs text-[#8b949e]">
-            Exporte ou restaure todo o histórico local (contas, trades, movimentações, snapshots e configurações).
+        <section className="surface-card p-5 space-y-3">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Backup &amp; Restauração JSON</h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Exporte ou restaure todo o histórico (contas, trades, movimentações, snapshots e configurações).
           </p>
-
           <div className="flex flex-wrap gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2d3748] bg-[#191f2e] px-3.5 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#f7931a] cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 text-[#f7931a]" />
+            <button type="button" onClick={handleExportJson} className="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer">
+              <Download className="h-3.5 w-3.5" style={{ color: 'var(--collateral)' }} />
               Exportar JSON
             </button>
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#2d3748] bg-[#191f2e] px-3.5 py-2 text-xs font-medium text-[#e6edf3] hover:border-[#3b82f6] cursor-pointer">
-              <Upload className="h-3.5 w-3.5 text-[#3b82f6]" />
+            <label className="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium cursor-pointer">
+              <Upload className="h-3.5 w-3.5" style={{ color: 'var(--mtm)' }} />
               Restaurar JSON
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={handleRestoreJson}
-                className="hidden"
-              />
+              <input type="file" accept=".json,application/json" onChange={handleRestoreJson} className="hidden" />
             </label>
-
             <button
               type="button"
               disabled={isBusyCloud}
               onClick={onResetDemoData}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#f7931a]/30 bg-[#f7931a]/10 px-3.5 py-2 text-xs font-medium text-[#f7931a] hover:bg-[#f7931a]/20 disabled:opacity-50 cursor-pointer"
+              className="btn-ghost inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium disabled:opacity-50 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              {settings.syncMode === 'SUPABASE_LIVE'
-                ? 'Popular Demo 2026 no Supabase'
-                : 'Resetar Dados Demo'}
+              {settings.syncMode === 'SUPABASE_LIVE' ? 'Popular Demo 2026' : 'Resetar Demo'}
             </button>
-
             {settings.syncMode === 'SUPABASE_LIVE' && onClearCloudData && (
               <button
                 type="button"
                 disabled={isBusyCloud}
                 onClick={onClearCloudData}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#ff4976]/30 bg-[#ff4976]/10 px-3.5 py-2 text-xs font-medium text-[#ff4976] hover:bg-[#ff4976]/20 disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium disabled:opacity-50 cursor-pointer"
+                style={{
+                  borderRadius: 'var(--radius-control)',
+                  backgroundColor: 'var(--loss-soft)',
+                  border: '1px solid var(--loss-border)',
+                  color: 'var(--loss)',
+                }}
               >
-                Limpar Banco (Pronto p/ OKX Real)
+                Limpar Banco
               </button>
             )}
           </div>
-
-          {jsonFeedback && (
-            <div className="text-xs text-[#00c896] pt-1">{jsonFeedback}</div>
-          )}
+          {jsonFeedback && <div className="text-xs pt-1" style={{ color: 'var(--profit)' }}>{jsonFeedback}</div>}
         </section>
       </div>
     </div>
