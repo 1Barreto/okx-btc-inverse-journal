@@ -489,6 +489,7 @@ Deno.serve(async (req: Request) => {
       const dailyTransferChange = new Map<string, number>(); // balChg de transferencias/depositos/saques
       const dailyFunding = new Map<string, number>();
       const dailyFees = new Map<string, number>();
+      const detectedTransfers: Array<Record<string, unknown>> = [];
       let earliestBillDate = todayDate;
 
       if (billsRes.status === 'fulfilled') {
@@ -528,6 +529,21 @@ Deno.serve(async (req: Request) => {
           // Transferencias / depositos / saques (type 1 = Transfer, 22 = Deposit/Withdrawal etc)
           if (typeCode === '1' || typeCode === '22' || typeCode === '13') {
             dailyTransferChange.set(localDate, (dailyTransferChange.get(localDate) ?? 0) + balChg);
+            if (Math.abs(balChg) > 1e-8 && b.billId) {
+              const isInflow = balChg > 0;
+              detectedTransfers.push({
+                user_id: targetUserId,
+                okx_bill_id: `${accountId}_${b.billId}`,
+                date: localDate,
+                timestamp: tsIso,
+                type: isInflow ? 'DEPOSIT' : 'WITHDRAWAL',
+                amount_btc: Number(Math.abs(balChg).toFixed(8)),
+                from_account_id: isInflow ? null : accountId,
+                to_account_id: isInflow ? accountId : null,
+                btc_price_at_transfer: getPriceForDate(localDate),
+                notes: `Sincronizado automaticamente da OKX (${accCfg.name}, tipo ${typeCode}).`,
+              });
+            }
             continue;
           }
 
@@ -539,6 +555,21 @@ Deno.serve(async (req: Request) => {
           if (!isSwapBtc) {
             // Outros eventos em BTC (ex: spot) tratados como ajuste de caixa fora de SWAP
             dailyTransferChange.set(localDate, (dailyTransferChange.get(localDate) ?? 0) + balChg);
+            if (Math.abs(balChg) > 1e-8 && b.billId) {
+              const isInflow = balChg > 0;
+              detectedTransfers.push({
+                user_id: targetUserId,
+                okx_bill_id: `${accountId}_${b.billId}`,
+                date: localDate,
+                timestamp: tsIso,
+                type: isInflow ? 'DEPOSIT' : 'WITHDRAWAL',
+                amount_btc: Number(Math.abs(balChg).toFixed(8)),
+                from_account_id: isInflow ? null : accountId,
+                to_account_id: isInflow ? accountId : null,
+                btc_price_at_transfer: getPriceForDate(localDate),
+                notes: `Movimentação BTC fora de SWAP (${accCfg.name}, ${instId || 'spot'}).`,
+              });
+            }
             continue;
           }
 
@@ -626,6 +657,14 @@ Deno.serve(async (req: Request) => {
               }
             }
           }
+        }
+
+        // Salva movimentacoes (depositos/saques/transferencias) detectadas nos bills sem duplicar
+        if (detectedTransfers.length > 0) {
+          const { error: txErr } = await supabaseAdmin
+            .from('transfers')
+            .upsert(detectedTransfers, { onConflict: 'user_id,okx_bill_id', ignoreDuplicates: true });
+          if (txErr) warnings.push(`transfers (${accCfg.name}): ${txErr.message}`);
         }
 
         // Salva bills deduplicados

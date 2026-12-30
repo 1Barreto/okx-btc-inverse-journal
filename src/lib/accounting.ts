@@ -182,10 +182,13 @@ export function buildDailySeries(
     // 4. Resultado Patrimonial Total (USD) = Colateral + Realizado + MTM
     const totalPatrimonialUsd = collateralUsd + realizedUsd + mtmUsd;
 
+    // Denominador seguro para dias de aporte inicial (quando prevEqBtc era 0)
     const prevEqUsd = prevEqBtc * prevBtcPrice;
-    const dailyUsdReturn = prevEqUsd > 0 ? totalPatrimonialUsd / prevEqUsd : 0;
+    const usdReturnBase = prevEqUsd > 0 ? prevEqUsd : flow.usd > 0 ? flow.usd : 0;
+    const btcReturnBase = prevEqBtc > 0 ? prevEqBtc : flow.btc > 0 ? flow.btc : 0;
+    const dailyUsdReturn = usdReturnBase > 0 ? totalPatrimonialUsd / usdReturnBase : 0;
     const dailyBtcReturn =
-      prevEqBtc > 0 ? (realizedDeltaBtc + deltaUplBtc) / prevEqBtc : 0;
+      btcReturnBase > 0 ? (realizedDeltaBtc + deltaUplBtc) / btcReturnBase : 0;
 
     // Buy & Hold acompanha os mesmos aportes/saques externos, sem operar
     buyHoldBtc = Math.max(0, buyHoldBtc + flow.btc);
@@ -306,25 +309,41 @@ export function computePeriodDecomposition(
   const mtmUsd = deltaUplBtc * p1;
   const totalPatrimonialUsd = collateralUsd + realizedUsd + mtmUsd;
 
-  // Base media ponderada para % BTC quando ha fluxo externo
-  const btcBase = eqBtc0 > 0 ? eqBtc0 : 1;
-  const realizedBtcPct = eqBtc0 > 0 ? (deltaRealizedBtc / btcBase) * 100 : 0;
-  const totalMtmBtcPct = eqBtc0 > 0 ? (totalBtcDelta / btcBase) * 100 : 0;
+  // Base de capital em BTC: usa Eq_BTC0 quando existente; se conta iniciou/recebeu aporte no meio do periodo (Eq_BTC0 = 0),
+  // usa o capital liquido aportado ou o primeiro equity positivo do periodo para nunca exibir 0.00% artificial.
+  const firstFundedPoint = periodPoints.find((p) => p.totalEqBtc > 0);
+  const effectiveBtcBase =
+    eqBtc0 > 0
+      ? eqBtc0
+      : netExternalFlowBtc > 0
+      ? netExternalFlowBtc
+      : firstFundedPoint?.totalEqBtc ?? 0;
+
+  const realizedBtcPct = effectiveBtcBase > 0 ? (deltaRealizedBtc / effectiveBtcBase) * 100 : 0;
+  const totalMtmBtcPct = effectiveBtcBase > 0 ? (totalBtcDelta / effectiveBtcBase) * 100 : 0;
+
+  // Preco BTC efetivo de referencia: quando Eq_BTC0 = 0 (conta financiada no meio do mes), usa preco medio ponderado dos aportes
+  const effectiveP0 =
+    eqBtc0 > 0
+      ? p0
+      : netExternalFlowBtc > 0 && netExternalFlowUsd > 0
+      ? netExternalFlowUsd / netExternalFlowBtc
+      : firstFundedPoint?.btcPrice ?? p0;
 
   // Time-Weighted Return (TWR) composto diario em USD — ignora distorcoes de aportes/saques
   const twrUsdFactor = periodPoints.reduce((acc, p) => acc * (1 + p.dailyUsdReturn), 1);
   const usdReturnPct = (twrUsdFactor - 1) * 100;
 
-  const btcPriceChangePct = p0 > 0 ? ((p1 - p0) / p0) * 100 : 0;
+  const btcPriceChangePct = effectiveP0 > 0 ? ((p1 - effectiveP0) / effectiveP0) * 100 : 0;
 
   return {
     startDate,
     endDate,
-    eqBtc0,
+    eqBtc0: effectiveBtcBase,
     eqBtc1,
-    eqUsd0,
+    eqUsd0: eqBtc0 > 0 ? eqUsd0 : netExternalFlowUsd,
     eqUsd1,
-    p0,
+    p0: effectiveP0,
     p1,
     btcPriceChangePct,
     uplBtc0,

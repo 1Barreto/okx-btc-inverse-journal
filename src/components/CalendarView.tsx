@@ -586,7 +586,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             {/* Equity Context Strip */}
             <div className="flex items-center justify-between rounded-lg bg-[#0e121a] border border-[#1f2633] px-3 py-2 text-[11px]">
               <span className="text-[#8b949e]">
-                Eq₀: <strong className="num text-[#e6edf3]">{formatBtc(monthDecomp.eqBtc0, { decimals: 3 })}</strong>
+                Eq₀:{' '}
+                <strong className="num text-[#e6edf3]">
+                  {formatBtc(monthDecomp.eqBtc0, { decimals: 4 })}
+                </strong>
               </span>
               <span className="text-[#8b949e]">
                 BTC:{' '}
